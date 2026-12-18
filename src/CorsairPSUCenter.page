@@ -98,6 +98,10 @@ Icon="corsairpsucenter.png"
 .cpc-cur-input { width:100%; background:#22262e; color:#e8eaed; border:1px solid #39404b; border-radius:4px;
                  padding:.4em .6em; font-size:.95em; margin-bottom:.55em; }
 .cpc-cur-input:focus { outline:none; border-color:#f0c040; background:#22262e; color:#e8eaed; }
+/* display (show/hide) card */
+.cpc-vis label { display:flex; align-items:center; gap:.55em; font-size:.92em; color:#c8ccd2;
+                 padding:.3em 0; cursor:pointer; }
+.cpc-vis input { width:1.1em; height:1.1em; accent-color:#f0c040; cursor:pointer; flex:none; margin:0; }
 </style>
 
 <div id="cpc">
@@ -163,6 +167,20 @@ Icon="corsairpsucenter.png"
         <div class="cpc-note">Pick a currency, or choose Custom to type any symbol. Placement sets whether the
         symbol sits before the amount ($1) or after it (1&#8201;&euro;).</div>
       </div>
+
+      <div class="cpc-card">
+        <h3>Display</h3>
+        <div class="cpc-vis">
+          <label><input type="checkbox" class="cpc-vis-cb" data-sec="energy"> Energy usage tiles</label>
+          <label><input type="checkbox" class="cpc-vis-cb" data-sec="cost"> Energy cost</label>
+          <label><input type="checkbox" class="cpc-vis-cb" data-sec="history"> Energy history section</label>
+          <label><input type="checkbox" class="cpc-vis-cb" data-sec="rails"> 12V / 5V / 3.3V rail tiles</label>
+          <label><input type="checkbox" class="cpc-vis-cb" data-sec="spark"> Sparkline graphs</label>
+        </div>
+        <div class="cpc-note">Uncheck anything you don't want shown. "Energy cost" hides the cost figure
+        everywhere it appears (tiles, history and the Unraid dashboard tile), keeping the kWh. Saved on the
+        server, so it applies to anyone viewing the plugin.</div>
+      </div>
     </div>
 
     <div class="cpc-main">
@@ -190,12 +208,12 @@ Icon="corsairpsucenter.png"
           <button class="cpc-btn active" data-n="0">All</button>
         </div>
         <div class="cpc-hist" id="histMonths">
-          <div class="cpc-hrow cpc-hhead"><span class="cpc-hc-label">Month</span><span class="cpc-hc-num">Energy</span><span class="cpc-hc-num">Cost</span></div>
+          <div class="cpc-hrow cpc-hhead"><span class="cpc-hc-label">Month</span><span class="cpc-hc-num">Energy</span><span class="cpc-hc-num cpc-costcol">Cost</span></div>
           <div id="histBodyM"></div>
         </div>
         <h3 style="margin-top:1.1em">By Year</h3>
         <div class="cpc-hist" id="histYears">
-          <div class="cpc-hrow cpc-hhead"><span class="cpc-hc-label">Year</span><span class="cpc-hc-num">Energy</span><span class="cpc-hc-num">Cost</span></div>
+          <div class="cpc-hrow cpc-hhead"><span class="cpc-hc-label">Year</span><span class="cpc-hc-num">Energy</span><span class="cpc-hc-num cpc-costcol">Cost</span></div>
           <div id="histBodyY"></div>
         </div>
         <div class="cpc-note">Past months are kept for good (a few bytes each). The current month fills in
@@ -281,7 +299,7 @@ let pickYm = null, pickYear = null, pickSig = '';
 // build tiles
 const grid = document.getElementById('tiles');
 grid.innerHTML = TILES.map(t => `
-  <div class="tile">
+  <div class="tile" id="tile_${t.k}">
     <div class="vbox">
       <div class="val" style="color:${t.c}"><span id="v_${t.k}">--</span><span class="u">${t.u}</span></div>
       <div class="mm">&darr; <span id="lo_${t.k}">--</span> &nbsp; &uarr; <span id="hi_${t.k}">--</span></div>
@@ -294,10 +312,10 @@ grid.innerHTML = TILES.map(t => `
 
 // append the energy tiles (same tile styling, no sparkline)
 grid.innerHTML += ETILES.map(t => `
-  <div class="tile etile">
+  <div class="tile etile" id="etile_${t.k}">
     <div class="vbox">
       <div class="val" style="color:#f0c040"><span id="ek_${t.k}">--</span><span class="u">kWh</span></div>
-      <div class="eval2"><span id="ec_${t.k}">--</span></div>
+      <div class="eval2 cpc-costcol"><span id="ec_${t.k}">--</span></div>
     </div>
     <div class="lbl">${t.l}</div>
   </div>`).join('') + `
@@ -316,6 +334,43 @@ grid.innerHTML += ETILES.map(t => `
     </div>
     <div class="lbl">Reset</div>
   </div>`;
+
+// ---- show / hide sections (saved on the server as a list of hidden section ids) ----
+const RAIL_KEYS = ['v_12','c_12','p_12','v_5','c_5','p_5','v_33','c_33','p_33'];
+let hiddenSet = new Set();
+let visLocalUntil = 0;   // brief window after a local toggle where the poll won't re-sync the checkboxes
+function showEl(id, on){ const el=document.getElementById(id); if(el) el.style.display = on ? '' : 'none'; }
+function applyVis(){
+  const eOff = hiddenSet.has('energy');
+  const cOff = eOff || hiddenSet.has('cost');
+  ETILES.forEach(t => showEl('etile_'+t.k, !eOff));
+  showEl('resetTile', !eOff);
+  showEl('rateTile',  !eOff && !cOff);          // the Rate tile is a cost figure
+  showEl('histCard',  !eOff && !hiddenSet.has('history'));
+  document.querySelectorAll('.cpc-costcol').forEach(el => el.style.display = cOff ? 'none' : '');
+  const rOff = hiddenSet.has('rails');
+  RAIL_KEYS.forEach(k => showEl('tile_'+k, !rOff));
+  const sOff = hiddenSet.has('spark');
+  document.querySelectorAll('#tiles .spark').forEach(el => el.style.display = sOff ? 'none' : '');
+}
+function syncVisControls(){
+  document.querySelectorAll('.cpc-vis-cb').forEach(cb => { cb.checked = !hiddenSet.has(cb.dataset.sec); });
+}
+function setHiddenFrom(str){
+  hiddenSet = new Set((str||'').split(',').map(s=>s.trim()).filter(Boolean));
+  syncVisControls(); applyVis();
+}
+document.querySelectorAll('.cpc-vis-cb').forEach(cb => {
+  cb.onchange = ()=>{
+    const sec = cb.dataset.sec;
+    if (cb.checked) hiddenSet.delete(sec); else hiddenSet.add(sec);
+    visLocalUntil = Date.now() + 2500;
+    applyVis();
+    post({action:'setdisplay', hidden:[...hiddenSet].join(',')}).then(r=>{
+      if (r && r.status) setHiddenFrom(r.status.hidden);
+    });
+  };
+});
 
 function spark(k){
   const h = HIST[k]; if (h.length < 2) return;
@@ -373,6 +428,7 @@ function refresh(){
       s.fan_mode==='auto' ? 'Default' : (s.fan_mode==='fixed' ? 'Fixed '+s.fan_fixed+'%' : curveName(s.fan_curve));
     document.getElementById('sOcp').textContent    = s.ocp_mode;
     setMainsButtons(s.mains||'auto');
+    if (Date.now() >= visLocalUntil) setHiddenFrom(s.hidden || '');
 
     TILES.forEach(t=>{
       const v = s[t.k];
@@ -557,12 +613,13 @@ function renderHist(){
   const mtb = document.getElementById('histBodyM'); if (!mtb) return;
   const rows = histN>0 ? histMonths.slice(0, histN) : histMonths;
   mtb.innerHTML = rows.length ? rows.map(m=>
-    `<div class="cpc-hrow"><span class="cpc-hc-label">${m.label}</span><span class="cpc-hc-num">${kwhFmt(m.kwh)} kWh</span><span class="cpc-hc-num cost">${costCell(m.cost)}</span></div>`).join('')
+    `<div class="cpc-hrow"><span class="cpc-hc-label">${m.label}</span><span class="cpc-hc-num">${kwhFmt(m.kwh)} kWh</span><span class="cpc-hc-num cost cpc-costcol">${costCell(m.cost)}</span></div>`).join('')
     : `<div class="cpc-hrow empty">No completed months yet — your first shows up after this month ends.</div>`;
   const ytb = document.getElementById('histBodyY');
   ytb.innerHTML = histYears.length ? histYears.map(y=>
-    `<div class="cpc-hrow"><span class="cpc-hc-label">${y.year}</span><span class="cpc-hc-num">${kwhFmt(y.kwh)} kWh</span><span class="cpc-hc-num cost">${costCell(y.cost)}</span></div>`).join('')
+    `<div class="cpc-hrow"><span class="cpc-hc-label">${y.year}</span><span class="cpc-hc-num">${kwhFmt(y.kwh)} kWh</span><span class="cpc-hc-num cost cpc-costcol">${costCell(y.cost)}</span></div>`).join('')
     : `<div class="cpc-hrow empty">—</div>`;
+  applyVis();   // cost cells were just rebuilt - re-apply the hide if cost is off
 }
 document.querySelectorAll('#histFilter .cpc-btn').forEach(b=>{
   b.onclick = ()=>{
@@ -576,7 +633,7 @@ document.querySelectorAll('#histFilter .cpc-btn').forEach(b=>{
 // ---- pick any specific month / year ----
 function pickResHtml(kwh, cost){
   let h = '<span class="pk-k">'+kwhFmt(kwh)+' kWh</span>';
-  if (lastRate>0) h += '<span class="pk-c">'+money(cost)+'</span>';
+  if (lastRate>0 && !hiddenSet.has('cost') && !hiddenSet.has('energy')) h += '<span class="pk-c">'+money(cost)+'</span>';
   return h;
 }
 function updateMonthPickRes(){
