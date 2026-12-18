@@ -28,7 +28,7 @@ define('ENERGYD',  '/usr/local/emhttp/plugins/corsairpsucenter/energyd.php');
 function read_config() {
     $def = ['mode' => 'auto', 'fixed' => 40, 'curve' => '20,30 40,35 55,55 70,80 85,100',
             'ocp' => 'unknown', 'rate' => 0, 'currency' => '$', 'currency_pos' => 'before', 'mains' => 'auto',
-            'customcurve' => '20,30 40,35 55,55 70,80 85,100'];
+            'customcurve' => '20,30 40,35 55,55 70,80 85,100', 'hidden' => ''];
     if (!file_exists(CFG_FILE)) return $def;
     $c = @parse_ini_file(CFG_FILE);
     return is_array($c) ? array_merge($def, $c) : $def;
@@ -171,6 +171,7 @@ function get_status() {
         'fan_curve'  => $cfg['curve'],
         'custom_curve' => isset($cfg['customcurve']) ? $cfg['customcurve'] : $cfg['curve'],
         'ocp_mode'   => $cfg['ocp'],
+        'hidden'     => isset($cfg['hidden']) ? $cfg['hidden'] : '',
         'daemon'     => daemon_running(),
     ];
 }
@@ -269,6 +270,24 @@ switch ($action) {
             $r = ['ok' => true, 'output' => 'curve daemon started'];
         }
         echo json_encode(['ok' => $r['ok'], 'output' => $r['output'], 'status' => get_status()]);
+        break;
+
+    case 'setdisplay':
+        // Which dashboard sections the user has hidden. Stored as a comma list in
+        // settings.cfg; default empty = everything visible (so existing installs are
+        // unchanged). Only known section ids are accepted.
+        $cfg = read_config();
+        $allowed = ['energy', 'cost', 'history', 'rails', 'spark'];
+        $hidden = [];
+        if (isset($_REQUEST['hidden'])) {
+            foreach (explode(',', (string)$_REQUEST['hidden']) as $s) {
+                $s = trim($s);
+                if ($s !== '' && in_array($s, $allowed, true) && !in_array($s, $hidden, true)) $hidden[] = $s;
+            }
+        }
+        $cfg['hidden'] = implode(',', $hidden);
+        write_config($cfg);
+        echo json_encode(['ok' => true, 'status' => get_status()]);
         break;
 
     default:
