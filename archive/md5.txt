@@ -1,3 +1,4 @@
+773feda65f3e68f297e20dab1c033916  corsairpsucenter-2026.12.17-x86_64.txz
 045826d67ac020ef9797b40addca950d  corsairpsucenter-2026.11.11-x86_64.txz
 84eb99163e72a92370ebbc10f889ee6b  corsairpsucenter-2026.11.10-x86_64.txz
 62174c06f6c842db3fb5bb05656a3dee  corsairpsucenter-2026.09.26-x86_64.txz
