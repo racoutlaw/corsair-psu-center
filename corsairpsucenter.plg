@@ -2,12 +2,12 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name      "corsairpsucenter">
 <!ENTITY author    "racoutlaw">
-<!ENTITY version   "2026.11.11">
+<!ENTITY version   "2026.12.17">
 <!ENTITY launch    "CorsairPSUCenter">
 <!ENTITY gitURL    "https://raw.githubusercontent.com/racoutlaw/corsair-psu-center/main">
 <!ENTITY pluginURL "&gitURL;/&name;.plg">
 <!ENTITY source    "&gitURL;/archive/&name;-&version;-x86_64.txz">
-<!ENTITY md5       "045826d67ac020ef9797b40addca950d">
+<!ENTITY md5       "773feda65f3e68f297e20dab1c033916">
 <!ENTITY plugdir   "/boot/config/plugins/&name;">
 ]>
 
@@ -21,6 +21,13 @@
         support="https://forums.unraid.net/topic/200056-plugin-corsair-psu-center-icue-style-dashboard-and-fan-control-for-corsair-hxirmi-psus/">
 
 <CHANGES>
+###2026.12.17
+- New: a Display panel in the left sidebar to show or hide parts of the dashboard -
+  the energy usage tiles, the energy cost figures (the kWh stays), the Energy History
+  section, the 12V / 5V / 3.3V rail tiles, and the sparkline graphs. The cost toggle
+  hides the cost everywhere it appears, including the Unraid Dashboard tile. Everything
+  stays visible by default and your choices are saved on the server. Thanks to
+  FlamongOle for the request.
 ###2026.11.11
 - Fixed: on Unraid's dark themes (Black / Gray) the Corsair logo on the new
   Dashboard tile was hard to see - it is a black logo and blended into the dark
