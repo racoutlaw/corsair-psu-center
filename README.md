@@ -63,6 +63,11 @@ temperatures, fan RPM and mode, and today / this month / lifetime energy and cos
 an arrow that jumps straight to the full page. It reuses the data the plugin already
 collects (sensors + energy), so it adds no extra polling of the PSU.
 
+**Show / hide what you see** — a **Display** panel lets you turn off parts of the dashboard
+you don't want: the energy usage tiles, the cost figures (keeping the kWh), the energy
+history section, the 12V / 5V / 3.3V rail tiles, or the sparkline graphs. Choices are saved
+on the server and also apply to the Dashboard tile.
+
 **Mains voltage (Auto / 115V / 230V)** — efficiency and input power are interpolated for
 your mains voltage, normally read straight from the PSU. A few units — notably the
 **HX1000i (2022 revision)** — report input voltage at about double the real value over
