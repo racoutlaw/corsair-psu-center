@@ -3,6 +3,13 @@
 All notable changes to **Corsair PSU Center**, newest first. This mirrors the in‑plugin
 changelog shown in Unraid's Community Applications. Versions are date‑based (`YYYY.MM.DD`).
 
+## 2026.12.17
+- **New:** a **Display** panel (left sidebar) to show or hide parts of the dashboard — the
+  energy usage tiles, the energy **cost** figures (keeping the kWh), the **Energy History**
+  section, the 12V / 5V / 3.3V rail tiles, and the sparkline graphs. The cost toggle hides
+  the cost everywhere it appears, including the Dashboard tile. Choices are saved on the
+  server, and everything stays visible by default. Thanks to FlamongOle for the request.
+
 ## 2026.11.11
 - **Fixed:** on Unraid's dark themes (Black / Gray) the Corsair logo on the Dashboard
   tile was hard to see against the dark background (it's a black logo). It now renders as a
